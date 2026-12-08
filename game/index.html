@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garuda Street Soccer — 5v5 Voxel Street Cup</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Garuda Street Soccer 3D Pitch"></canvas>
+
+  <!-- Broadcast Scoreboard & Clock -->
+  <header id="hud-top">
+    <div class="team-pill red">
+      <span class="team-tag">GARUDA STREET</span>
+      <span class="team-score" id="score-red">0</span>
+    </div>
+    <div class="clock-box">
+      <span id="match-clock">02:00</span>
+      <span class="clock-label">5v5 STREET</span>
+    </div>
+    <div class="team-pill blue">
+      <span class="team-score" id="score-blue">0</span>
+      <span class="team-tag">KOMODO FC</span>
+    </div>
+  </header>
+
+  <button id="btn-mute" type="button" title="Toggle Stadium Audio (M)">SFX: ON</button>
+
+  <!-- Active Player Status & Controls -->
+  <footer id="hud-bottom">
+    <div class="player-card">
+      <div class="player-header">
+        <span id="active-player-name">#10 ARJUN</span>
+        <span id="active-player-role">MID</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">STAM</span>
+        <div class="bar-track"><div class="bar-fill" id="stamina-fill"></div></div>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">SHOT</span>
+        <div class="bar-track"><div class="bar-fill" id="power-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <span><kbd>WASD</kbd>Move</span>
+      <span><kbd>X</kbd>Pass / Press</span>
+      <span><kbd>SPACE</kbd>Hold Shoot</span>
+      <span><kbd>SHIFT</kbd>Sprint</span>
+      <span><kbd>CLICK</kbd>Teammate</span>
+    </div>
+  </footer>
+
+  <!-- Goal / Kickoff Banner -->
+  <div id="event-banner" aria-live="polite">
+    <div class="banner-box" id="banner-box">
+      <div id="banner-title">KICK OFF!</div>
+      <div id="banner-sub">GARUDA STREET vs KOMODO FC</div>
+    </div>
+  </div>
+
+  <!-- Start / Kickoff Overlay (open-pitch framing keeps stadium, players & crowd fully visible!) -->
+  <section id="overlay-start" class="overlay open-pitch">
+    <div class="hero-banner">
+      <div class="badge-pill">5v5 VOXEL STREET CUP</div>
+      <h1 class="modal-title">GARUDA STREET SOCCER</h1>
+      <div class="modal-matchup">
+        <span class="tag-red">GARUDA STREET</span>
+        <span>VS</span>
+        <span class="tag-blue">KOMODO FC</span>
+        <span>• 2:00 MATCH</span>
+      </div>
+    </div>
+
+    <div class="hero-footer">
+      <button id="btn-kickoff" class="primary-btn" type="button">KICK OFF</button>
+    </div>
+  </section>
+
+  <!-- Full-Time Summary Overlay -->
+  <section id="overlay-end" class="overlay hidden">
+    <div class="modal-card">
+      <div class="badge-pill" id="ft-badge">FULL TIME</div>
+      <h2 class="modal-title" id="ft-headline">GARUDA WINS!</h2>
+      <div class="final-score-row">
+        <span class="tag-red" id="ft-score-red">0</span>
+        <span>-</span>
+        <span class="tag-blue" id="ft-score-blue">0</span>
+      </div>
+      <table class="stats-table">
+        <tr>
+          <td id="stat-red-shots">0</td>
+          <td>SHOTS</td>
+          <td id="stat-blue-shots">0</td>
+        </tr>
+        <tr>
+          <td id="stat-red-passes">0</td>
+          <td>PASSES</td>
+          <td id="stat-blue-passes">0</td>
+        </tr>
+        <tr>
+          <td id="stat-red-poss">50%</td>
+          <td>POSSESSION</td>
+          <td id="stat-blue-poss">50%</td>
+        </tr>
+      </table>
+      <button id="btn-play-again" class="primary-btn" type="button">PLAY AGAIN</button>
+    </div>
+  </section>
+
+  <!-- Optional Touch Controls for Mobile -->
+  <div id="touch-controls">
+    <div class="dpad">
+      <div></div>
+      <button class="touch-btn" id="touch-up" type="button">▲</button>
+      <div></div>
+      <button class="touch-btn" id="touch-left" type="button">◀</button>
+      <div></div>
+      <button class="touch-btn" id="touch-right" type="button">▶</button>
+      <div></div>
+      <button class="touch-btn" id="touch-down" type="button">▼</button>
+      <div></div>
+    </div>
+    <div class="action-pad">
+      <button class="touch-btn" id="touch-pass" type="button">PASS</button>
+      <button class="touch-btn" id="touch-shoot" type="button">SHOOT</button>
+      <button class="touch-btn" id="touch-sprint" type="button" style="grid-column: span 2;">SPRINT</button>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
