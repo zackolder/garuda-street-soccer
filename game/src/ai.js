@@ -56,15 +56,15 @@ export function computePlayerAI(p, world, dt) {
     }
 
     // Shoot if within range and facing roughly toward goal
-    const inShootRange = distToOppGoal < 14.5 && (p.x * attackDir > 5.5);
-    if (inShootRange && p.aiHoldTimer > 0.32) {
-      const aimZ = (Math.sin(world.matchClock * 7.3 + p.number) * 0.62) * (PITCH.goalHalfW - 0.8);
+    const inShootRange = distToOppGoal < 14.5 && (p.x * attackDir > 6.2);
+    if (inShootRange && p.aiHoldTimer > 0.36) {
+      const aimZ = (Math.sin(world.matchClock * 7.3 + p.number) * 0.64) * (PITCH.goalHalfW - 0.8);
       const dx = oppGoalX - p.x;
       const dz = aimZ - p.z;
       const len = Math.hypot(dx, dz) || 1;
       out.wantShoot = true;
       out.shootDir = { x: dx / len, z: dz / len };
-      out.shootPower = clamp(0.52 + (14.5 - distToOppGoal) * 0.03, 0.48, 0.88);
+      out.shootPower = clamp(0.50 + (14.5 - distToOppGoal) * 0.03, 0.48, 0.86);
       return out;
     }
 

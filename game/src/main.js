@@ -1,14 +1,15 @@
-// Garuda Street Soccer — Main game loop, HUD synchronization, and match lifecycle.
+// Garuda Street Soccer — Main game loop, retro pixel HUD sync & match/penalty lifecycle.
 import { MATCH } from './config.js';
 import { SoundEngine } from './audio.js';
 import { InputManager } from './input.js';
 import { MatchWorld } from './world.js';
-import { StadiumRenderer } from './render.js';
+import { PixelStadiumRenderer } from './render.js';
 
 const canvas = document.getElementById('game-canvas');
 const scoreRedEl = document.getElementById('score-red');
 const scoreBlueEl = document.getElementById('score-blue');
 const clockEl = document.getElementById('match-clock');
+const clockLabelEl = document.getElementById('clock-label');
 const activeNameEl = document.getElementById('active-player-name');
 const activeRoleEl = document.getElementById('active-player-role');
 const staminaFillEl = document.getElementById('stamina-fill');
@@ -33,13 +34,15 @@ const statRedPossEl = document.getElementById('stat-red-poss');
 const statBluePossEl = document.getElementById('stat-blue-poss');
 
 const btnKickoff = document.getElementById('btn-kickoff');
+const btnPenalty = document.getElementById('btn-penalty');
 const btnPlayAgain = document.getElementById('btn-play-again');
+const btnEndPenalty = document.getElementById('btn-end-penalty');
 const btnMute = document.getElementById('btn-mute');
 
 const sound = new SoundEngine();
 const input = new InputManager(canvas);
 const world = new MatchWorld(sound);
-const renderer = new StadiumRenderer(canvas);
+const renderer = new PixelStadiumRenderer(canvas);
 
 input.bindTouchControls({
   up: document.getElementById('touch-up'),
@@ -58,19 +61,34 @@ function formatClock(sec) {
   return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
 }
 
-function startMatch() {
-  sound.unlock();
+function clearFocus() {
   if (document.activeElement && typeof document.activeElement.blur === 'function') {
     document.activeElement.blur();
   }
   input.resetActionTriggers();
+}
+
+function startMatch() {
+  sound.unlock();
+  clearFocus();
   overlayStartEl.classList.add('hidden');
   overlayEndEl.classList.add('hidden');
   world.startNewMatch();
 }
 
+function startPenaltyMode() {
+  sound.unlock();
+  clearFocus();
+  overlayStartEl.classList.add('hidden');
+  overlayEndEl.classList.add('hidden');
+  world.startPenaltyShootout();
+}
+
 btnKickoff.addEventListener('click', startMatch);
 btnPlayAgain.addEventListener('click', startMatch);
+if (btnPenalty) btnPenalty.addEventListener('click', startPenaltyMode);
+if (btnEndPenalty) btnEndPenalty.addEventListener('click', startPenaltyMode);
+
 btnMute.addEventListener('click', () => {
   sound.unlock();
   const muted = sound.toggleMute();
@@ -86,7 +104,14 @@ let prevNow = performance.now();
 function updateHUD() {
   scoreRedEl.textContent = String(world.score.red);
   scoreBlueEl.textContent = String(world.score.blue);
-  clockEl.textContent = formatClock(world.timeLeft);
+
+  if (world.mode === 'penalty' && world.penalty) {
+    clockEl.textContent = `RD ${world.penalty.round}/${world.penalty.maxRounds}`;
+    clockLabelEl.textContent = 'PENALTIES';
+  } else {
+    clockEl.textContent = formatClock(world.timeLeft);
+    clockLabelEl.textContent = '5v5 ARCADE';
+  }
 
   const active = world.getControlledPlayer();
   if (active) {
@@ -98,12 +123,18 @@ function updateHUD() {
     powerFillEl.style.width = `${Math.round(active.chargeRatio * 100)}%`;
   }
 
-  // Event banner (Kickoff or Goal)
-  if (world.bannerText && (world.phase === 'kickoff' || world.phase === 'goal')) {
+  const showBanner = Boolean(world.bannerText) && (
+    world.phase === 'kickoff' ||
+    world.phase === 'goal' ||
+    world.phase === 'penalty-aim' ||
+    world.phase === 'penalty-result'
+  );
+
+  if (showBanner) {
     bannerTitleEl.textContent = world.bannerText;
     bannerSubEl.textContent = world.bannerSub;
     bannerBoxEl.className = 'banner-box';
-    if (world.phase === 'goal' && world.lastScoringTeam) {
+    if ((world.phase === 'goal' || world.phase === 'penalty-result') && world.lastScoringTeam) {
       bannerBoxEl.classList.add(world.lastScoringTeam);
     }
     bannerEl.classList.add('visible');
@@ -111,20 +142,20 @@ function updateHUD() {
     bannerEl.classList.remove('visible');
   }
 
-  // Phase transition into Full-Time
   if (world.phase === 'fulltime' && lastPhase !== 'fulltime') {
     overlayEndEl.classList.remove('hidden');
     ftScoreRedEl.textContent = String(world.score.red);
     ftScoreBlueEl.textContent = String(world.score.blue);
 
+    const prefix = world.mode === 'penalty' ? 'PENALTIES' : 'FULL TIME';
     if (world.score.red > world.score.blue) {
-      ftBadgeEl.textContent = 'FULL TIME — VICTORY';
+      ftBadgeEl.textContent = `${prefix} — VICTORY`;
       ftHeadlineEl.textContent = 'GARUDA STREET WINS!';
     } else if (world.score.blue > world.score.red) {
-      ftBadgeEl.textContent = 'FULL TIME';
+      ftBadgeEl.textContent = prefix;
       ftHeadlineEl.textContent = 'KOMODO FC WINS!';
     } else {
-      ftBadgeEl.textContent = 'FULL TIME';
+      ftBadgeEl.textContent = prefix;
       ftHeadlineEl.textContent = 'HONORS EVEN — DRAW!';
     }
 
@@ -153,15 +184,13 @@ function tick(now) {
     btnMute.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
   }
 
-  // Allow Enter/Space to start or replay from title / full-time overlays
   if (sampled.confirm && (world.phase === 'title' || world.phase === 'fulltime')) {
     startMatch();
   }
 
-  // Mouse click on a Garuda teammate to pass (if holding ball) or switch
-  if (sampled.clickNDC && world.phase === 'playing') {
+  if (sampled.clickUV && world.phase === 'playing') {
     sound.unlock();
-    const pickedId = renderer.pickTeammateAtNDC(sampled.clickNDC, world.players);
+    const pickedId = renderer.pickTeammateAtUV(sampled.clickUV, world.players);
     if (pickedId) {
       world.handleTeammateClick(pickedId);
     }
@@ -170,7 +199,6 @@ function tick(now) {
   accumulator += frameDt;
   while (accumulator >= MATCH.fixedDt) {
     world.step(MATCH.fixedDt, sampled);
-    // Clear one-shot triggers after first sub-step so they don't double-fire
     sampled.pass = false;
     sampled.switchPlayer = false;
     sampled.shootReleased = false;
@@ -183,10 +211,11 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-// Lightweight read-only debug handle for automated browser verification
+// Read-only state inspector for automated browser play-testing
 window.__GARUDA_STATE__ = () => {
   const active = world.getControlledPlayer();
   return {
+    mode: world.mode,
     phase: world.phase,
     timeLeft: Number(world.timeLeft.toFixed(2)),
     score: { ...world.score },
@@ -199,7 +228,12 @@ window.__GARUDA_STATE__ = () => {
     },
     controlledId: world.controlledId,
     controlledPos: active
-      ? { x: Number(active.x.toFixed(2)), z: Number(active.z.toFixed(2)), stamina: Number(active.stamina.toFixed(1)) }
+      ? {
+          x: Number(active.x.toFixed(2)),
+          z: Number(active.z.toFixed(2)),
+          stamina: Number(active.stamina.toFixed(1)),
+          sliding: active.slideTimer > 0,
+        }
       : null,
     carrierId: world.ballCarrier ? world.ballCarrier.id : null,
     spectatorCount: renderer.spectators.length,

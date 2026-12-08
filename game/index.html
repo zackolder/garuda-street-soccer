@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Garuda Street Soccer — 5v5 Voxel Street Cup</title>
+  <title>Garuda Street Soccer — 16-Bit 5v5 Pixel Arcade Soccer</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="game-canvas" aria-label="Garuda Street Soccer 3D Pitch"></canvas>
+  <canvas id="game-canvas" aria-label="Garuda Street Soccer Pixel Pitch"></canvas>
 
-  <!-- Broadcast Scoreboard & Clock -->
+  <!-- Retro 16-Bit Broadcast Scoreboard & Clock -->
   <header id="hud-top">
     <div class="team-pill red">
       <span class="team-tag">GARUDA STREET</span>
@@ -17,7 +17,7 @@
     </div>
     <div class="clock-box">
       <span id="match-clock">02:00</span>
-      <span class="clock-label">5v5 STREET</span>
+      <span class="clock-label" id="clock-label">5v5 ARCADE</span>
     </div>
     <div class="team-pill blue">
       <span class="team-score" id="score-blue">0</span>
@@ -46,14 +46,14 @@
 
     <div class="controls-bar">
       <span><kbd>WASD</kbd>Move</span>
-      <span><kbd>X</kbd>Pass / Press</span>
-      <span><kbd>SPACE</kbd>Hold Shoot</span>
+      <span><kbd>X</kbd>Pass / Slide</span>
+      <span><kbd>SPACE</kbd>Shoot</span>
       <span><kbd>SHIFT</kbd>Sprint</span>
       <span><kbd>CLICK</kbd>Teammate</span>
     </div>
   </footer>
 
-  <!-- Goal / Kickoff Banner -->
+  <!-- Goal / Kickoff Arcade Banner -->
   <div id="event-banner" aria-live="polite">
     <div class="banner-box" id="banner-box">
       <div id="banner-title">KICK OFF!</div>
@@ -61,21 +61,22 @@
     </div>
   </div>
 
-  <!-- Start / Kickoff Overlay (open-pitch framing keeps stadium, players & crowd fully visible!) -->
+  <!-- Start / Kickoff Overlay (open-pitch framing keeps stadium, players, goals & pixel crowd fully visible!) -->
   <section id="overlay-start" class="overlay open-pitch">
     <div class="hero-banner">
-      <div class="badge-pill">5v5 VOXEL STREET CUP</div>
+      <div class="badge-pill">JAKARTA ARENA • 16-BIT PIXEL CUP</div>
       <h1 class="modal-title">GARUDA STREET SOCCER</h1>
       <div class="modal-matchup">
         <span class="tag-red">GARUDA STREET</span>
         <span>VS</span>
         <span class="tag-blue">KOMODO FC</span>
-        <span>• 2:00 MATCH</span>
+        <span>• 5v5 • 2:00</span>
       </div>
     </div>
 
-    <div class="hero-footer">
-      <button id="btn-kickoff" class="primary-btn" type="button">KICK OFF</button>
+    <div class="hero-actions">
+      <button id="btn-kickoff" class="primary-btn" type="button">KICK OFF (5v5)</button>
+      <button id="btn-penalty" class="secondary-btn" type="button">PENALTY KICKS</button>
     </div>
   </section>
 
@@ -83,7 +84,7 @@
   <section id="overlay-end" class="overlay hidden">
     <div class="modal-card">
       <div class="badge-pill" id="ft-badge">FULL TIME</div>
-      <h2 class="modal-title" id="ft-headline">GARUDA WINS!</h2>
+      <h2 class="modal-title" id="ft-headline">GARUDA STREET WINS!</h2>
       <div class="final-score-row">
         <span class="tag-red" id="ft-score-red">0</span>
         <span>-</span>
@@ -106,7 +107,10 @@
           <td id="stat-blue-poss">50%</td>
         </tr>
       </table>
-      <button id="btn-play-again" class="primary-btn" type="button">PLAY AGAIN</button>
+      <div class="hero-actions">
+        <button id="btn-play-again" class="primary-btn" type="button">PLAY AGAIN</button>
+        <button id="btn-end-penalty" class="secondary-btn" type="button">PENALTIES</button>
+      </div>
     </div>
   </section>
 

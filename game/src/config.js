@@ -1,74 +1,77 @@
-// Garuda Street Soccer — Core configuration, pitch dimensions, teams & tuning.
+// Garuda Street Soccer — 2D Retro Pixel-Art Arcade Configuration (Pixel Cup arcade style).
+
+export const VIEW = {
+  width: 426,       // Crisp 16:9 pixel buffer (scales ~3x cleanly to 1280x720)
+  height: 240,
+  worldW: 484,      // Full stadium canvas width in logical pixels
+  worldH: 292,      // Full stadium canvas height in logical pixels
+  pxPerUnitX: 7.4,  // World X (-22..+22 -> 325.6 logical px pitch length)
+  pxPerUnitZ: 5.5,  // World Z (-14..+14 -> 154.0 logical px pitch height, 3/4 top-down aspect)
+  heightScale: 6.2, // Logical px lifted upward per unit of ball/player Y height
+  camFollowX: 0.24,
+  camFollowZ: 0.20,
+  camLerp: 6.5,
+};
 
 export const MATCH = {
   durationSec: 120,
-  kickoffFreezeSec: 0.75,
-  goalCelebrateSec: 2.6,
+  kickoffFreezeSec: 0.85,
+  goalCelebrateSec: 2.5,
   fixedDt: 1 / 60,
-  maxFrameDt: 0.1,
+  maxFrameDt: 0.08,
 };
 
 export const PITCH = {
-  length: 44,      // X axis: -22 to +22
-  width: 28,       // Z axis: -14 to +14
+  length: 44,      // X: -22 to +22
+  width: 28,       // Z: -14 to +14
   halfL: 22,
   halfW: 14,
-  blockSize: 2,    // Chunky 2x2 voxel grass tiles
-  goalWidth: 7.4,  // Z: -3.7 to +3.7
-  goalHalfW: 3.7,
-  goalHeight: 3.1,
-  goalDepth: 2.8,
-  penaltyDepth: 6.5,
-  penaltyWidth: 13.5,
-  centerRadius: 4.2,
-  boardHeight: 0.85,
+  goalWidth: 8.2,  // Z: -4.1 to +4.1
+  goalHalfW: 4.1,
+  goalHeight: 3.2,
+  goalDepth: 2.6,
+  penaltyDepth: 6.6,
+  penaltyWidth: 14.0,
+  centerRadius: 4.4,
 };
 
 export const BALL = {
-  radius: 0.44,
-  gravity: 24,
-  groundDrag: 2.35,
-  airDrag: 0.35,
-  bounceRestitution: 0.62,
-  boardRestitution: 0.74,
-  postRestitution: 0.78,
+  radius: 0.45,
+  gravity: 24.5,
+  groundDrag: 2.15,
+  airDrag: 0.30,
+  bounceRestitution: 0.64,
+  boardRestitution: 0.76,
+  postRestitution: 0.80,
   stopSpeed: 0.08,
-  maxSpeed: 33,
+  maxSpeed: 34,
 };
 
 export const PLAYER = {
-  radius: 0.68,
-  baseSpeed: 8.6,
-  sprintSpeed: 12.2,
-  accel: 42,
-  dribbleSpeedFactor: 0.90,
+  radius: 0.72,
+  baseSpeed: 9.2,
+  sprintSpeed: 13.0,
+  accel: 48,
+  dribbleSpeedFactor: 0.91,
   staminaMax: 100,
-  staminaDrainPerSec: 32,
-  staminaRegenIdle: 24,
-  staminaRegenJog: 13,
+  staminaDrainPerSec: 30,
+  staminaRegenIdle: 26,
+  staminaRegenJog: 14,
   staminaMinSprint: 12,
-  pickupRadius: 1.22,
-  tackleRadius: 1.38,
-  tackleCooldown: 0.65,
-  dribbleLead: 0.96,
-  passSpeedMin: 14.5,
-  passSpeedMax: 21.5,
-  shotPowerMin: 17.5,
-  shotPowerMax: 29.5,
-  shotChargeSec: 0.68,
+  pickupRadius: 1.32,
+  tackleRadius: 1.52,
+  slideSpeed: 16.5,
+  slideDuration: 0.34,
+  slideCooldown: 0.85,
+  tackleCooldown: 0.62,
+  dribbleLead: 1.02,
+  passSpeedMin: 15.5,
+  passSpeedMax: 22.8,
+  shotPowerMin: 18.5,
+  shotPowerMax: 30.8,
+  shotChargeSec: 0.62,
   shotLoftMin: 3.4,
-  shotLoftMax: 9.6,
-};
-
-export const CAMERA = {
-  fov: 39,
-  basePos: { x: 0, y: 31.8, z: 37.8 },
-  baseLook: { x: 0, y: 0.6, z: -1.6 },
-  followX: 0.22,
-  followZ: 0.12,
-  maxPanX: 5.2,
-  maxPanZ: 2.2,
-  lerpSpeed: 4.8,
+  shotLoftMax: 9.8,
 };
 
 export const TEAMS = {
@@ -76,60 +79,67 @@ export const TEAMS = {
     id: 'red',
     name: 'GARUDA STREET',
     shortName: 'GAR',
-    attackDir: 1, // Attacks +X (right goal)
-    jersey: '#d92838',
-    jerseyDark: '#9e1926',
-    shorts: '#f7f4ea',
-    socks: '#d92838',
-    accent: '#ffd147',
-    gkJersey: '#f2b824',
-    gkShorts: '#222831',
+    attackDir: 1,
+    jersey: '#e0293b',
+    jerseyLight: '#ff5263',
+    jerseyDark: '#991523',
+    shorts: '#f7f4eb',
+    socks: '#e0293b',
+    accent: '#ffd43b',
+    gkJersey: '#f4b41a',
+    gkJerseyLight: '#ffe066',
+    gkJerseyDark: '#b37900',
+    gkShorts: '#202634',
     roster: [
-      { number: 1,  role: 'GK',  name: 'Bima',   home: [-19.8,  0.0], skin: '#d89b6e', hair: '#1d1a1a' },
-      { number: 4,  role: 'DEF', name: 'Surya',  home: [-12.2, -3.6], skin: '#c48354', hair: '#231c18' },
-      { number: 7,  role: 'WNG', name: 'Raka',   home: [ -7.4,  7.4], skin: '#e2ae82', hair: '#171717' },
-      { number: 10, role: 'MID', name: 'Arjun',  home: [ -2.2,  0.0], skin: '#d19264', hair: '#2c1e16' },
-      { number: 9,  role: 'FWD', name: 'Dimas',  home: [ -4.6, -7.2], skin: '#b9774b', hair: '#181414' },
+      { number: 1,  role: 'GK',  name: 'Bima',  home: [-19.8,  0.0], skin: '#e0a372', hair: '#1d191a', hairStyle: 0 },
+      { number: 4,  role: 'DEF', name: 'Surya', home: [-12.6, -2.6], skin: '#c98859', hair: '#261d17', hairStyle: 1 },
+      { number: 7,  role: 'WNG', name: 'Raka',  home: [ -7.4,  6.4], skin: '#e8b588', hair: '#18181b', hairStyle: 2 },
+      { number: 10, role: 'MID', name: 'Arjun', home: [ -2.0,  0.0], skin: '#d89868', hair: '#2e1f16', hairStyle: 3 },
+      { number: 9,  role: 'FWD', name: 'Dimas', home: [ -6.2, -5.0], skin: '#be7b4e', hair: '#1a1515', hairStyle: 1 },
     ],
   },
   blue: {
     id: 'blue',
     name: 'KOMODO FC',
     shortName: 'KOM',
-    attackDir: -1, // Attacks -X (left goal)
-    jersey: '#1e68e6',
-    jerseyDark: '#1245a3',
-    shorts: '#eef4ff',
-    socks: '#1e68e6',
+    attackDir: -1,
+    jersey: '#1e6df0',
+    jerseyLight: '#569dff',
+    jerseyDark: '#1044a6',
+    shorts: '#eef5ff',
+    socks: '#1e6df0',
     accent: '#5ce1e6',
-    gkJersey: '#27b87a',
-    gkShorts: '#1c2430',
+    gkJersey: '#22c57e',
+    gkJerseyLight: '#68eba9',
+    gkJerseyDark: '#128050',
+    gkShorts: '#1c2433',
     roster: [
-      { number: 1,  role: 'GK',  name: 'Fajar',  home: [ 19.8,  0.0], skin: '#d49a6c', hair: '#19191b' },
-      { number: 4,  role: 'DEF', name: 'Dewa',   home: [ 12.2,  3.6], skin: '#be7d52', hair: '#241c17' },
-      { number: 7,  role: 'WNG', name: 'Ilham',  home: [  7.4, -7.4], skin: '#e0aa7e', hair: '#181818' },
-      { number: 10, role: 'MID', name: 'Nando',  home: [  5.6,  1.2], skin: '#c9885b', hair: '#2a1d15' },
-      { number: 9,  role: 'FWD', name: 'Tegar',  home: [  5.2,  6.8], skin: '#d79b6f', hair: '#141414' },
+      { number: 1,  role: 'GK',  name: 'Fajar', home: [ 19.8,  0.0], skin: '#dba070', hair: '#1a1a1f', hairStyle: 0 },
+      { number: 4,  role: 'DEF', name: 'Dewa',  home: [ 12.6,  2.6], skin: '#c48356', hair: '#261d17', hairStyle: 2 },
+      { number: 7,  role: 'WNG', name: 'Ilham', home: [  6.8, -5.0], skin: '#e5b084', hair: '#191919', hairStyle: 1 },
+      { number: 10, role: 'MID', name: 'Nando', home: [  5.6,  0.6], skin: '#cf8e60', hair: '#2d1e15', hairStyle: 3 },
+      { number: 9,  role: 'FWD', name: 'Tegar', home: [  5.8,  6.2], skin: '#dca072', hair: '#141414', hairStyle: 2 },
     ],
   },
 };
 
-export const COLORS = {
-  skyTop: 0x6dc5ff,
-  skyHorizon: 0xc9ecff,
-  sunLight: 0xfff5dc,
-  grassLight: '#68c945',
-  grassDark: '#57b538',
-  dirtSide: '#7f5434',
-  dirtTop: '#9c6b43',
-  standConcrete: 0xd9d2c3,
-  standStep: 0xc2b8a3,
-  standRoof: 0x3b4859,
-  spectatorPalette: [
-    0xe63946, 0xd92838, 0xff6b6b, 0xffd147,
-    0x1e68e6, 0x3a86ff, 0x5ce1e6, 0x2ec4b6,
-    0xf4a261, 0xff9f1c, 0x9b5de5, 0xf15bb5,
-    0x4cc9f0, 0x8ac926, 0xffffff, 0xffe5b4,
+export const PALETTE = {
+  grassA: '#49b83d',
+  grassB: '#3ea634',
+  grassHighlight: '#5ec94f',
+  grassShadow: '#338c2a',
+  verge: '#348e2c',
+  line: '#f8faf5',
+  outline: '#141824',
+  standBg: '#464d5e',
+  standStepA: '#c4bba8',
+  standStepB: '#aba18e',
+  standRoof: '#252e42',
+  spectatorShirts: [
+    '#e0293b', '#ff5263', '#ffd43b', '#ffffff',
+    '#1e6df0', '#569dff', '#5ce1e6', '#22c57e',
+    '#ff8c24', '#f4a261', '#a855f7', '#f472b6',
+    '#84cc16', '#fde047', '#38bdf8', '#fb7185',
   ],
-  skinPalette: [0xe8b891, 0xd89b6e, 0xc48354, 0xae6e44, 0xf2caa7],
+  spectatorSkins: ['#f0c59b', '#e0a372', '#c98859', '#b57449', '#f5d2b0'],
 };

@@ -1,266 +1,555 @@
-// Garuda Street Soccer — Procedural crisp pixel-art textures for Three.js voxel meshes.
-import * as THREE from '../vendor/three.module.min.js';
+// Garuda Street Soccer — Pure 2D 16-bit Pixel Art Sprite & Stadium Baker (no external images).
+import { PALETTE, PITCH, TEAMS, VIEW } from './config.js';
 
-function makePixelCanvas(w, h) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  return { canvas, ctx };
+  return { canvas: c, ctx };
 }
 
-function toNearestTexture(canvas, repeatX = 1, repeatY = 1) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  if (repeatX !== 1 || repeatY !== 1) {
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeatX, repeatY);
-  }
-  tex.needsUpdate = true;
-  return tex;
-}
-
-// Deterministic tiny hash for repeatable pixel dither
 function pxHash(x, y, seed) {
   let n = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
   n = (n ^ (n >> 13)) * 1274126177;
   return ((n ^ (n >> 16)) >>> 0) / 4294967295;
 }
 
-export function createGrassBlockTexture(baseHex, lightHex, darkHex, seed = 1) {
-  const { canvas, ctx } = makePixelCanvas(16, 16);
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 16, 16);
-
-  for (let y = 0; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
-      const r = pxHash(x, y, seed);
-      if (r < 0.17) {
-        ctx.fillStyle = lightHex;
-        ctx.fillRect(x, y, 1, 1);
-      } else if (r > 0.85) {
-        ctx.fillStyle = darkHex;
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  // Subtle voxel bevel border
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  ctx.fillRect(0, 0, 16, 1);
-  ctx.fillRect(0, 0, 1, 16);
-  ctx.fillStyle = 'rgba(0,0,0,0.07)';
-  ctx.fillRect(0, 15, 16, 1);
-  ctx.fillRect(15, 0, 1, 16);
-
-  return toNearestTexture(canvas);
-}
-
-export function createDirtEdgeTexture() {
-  const { canvas, ctx } = makePixelCanvas(16, 16);
-  // Grass overhang on top 4px, warm chunky soil below (classic voxel block look)
-  ctx.fillStyle = '#8b5e3c';
-  ctx.fillRect(0, 0, 16, 16);
-
-  for (let y = 3; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
-      const r = pxHash(x, y, 19);
-      if (r < 0.2) {
-        ctx.fillStyle = '#734b2e';
-        ctx.fillRect(x, y, 1, 1);
-      } else if (r > 0.84) {
-        ctx.fillStyle = '#a3714a';
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-  }
-  // Grass lip overhang
-  ctx.fillStyle = '#5ec43d';
-  ctx.fillRect(0, 0, 16, 3);
-  for (let x = 0; x < 16; x++) {
-    const drop = Math.floor(pxHash(x, 1, 7) * 3);
-    ctx.fillStyle = x % 2 === 0 ? '#5ec43d' : '#4eaa31';
-    ctx.fillRect(x, 3, 1, drop);
-  }
-  return toNearestTexture(canvas, 22, 1);
-}
-
-export function createBallTexture() {
-  const { canvas, ctx } = makePixelCanvas(32, 16);
-  ctx.fillStyle = '#f8f9fa';
-  ctx.fillRect(0, 0, 32, 16);
-
-  // Subtle off-white shading pixels
-  ctx.fillStyle = '#e5e9f0';
-  for (let y = 0; y < 16; y += 2) {
-    for (let x = (y % 4 === 0 ? 0 : 1); x < 32; x += 4) {
-      ctx.fillRect(x, y, 1, 1);
-    }
-  }
-
-  // Bold dark charcoal voxel patches so ball spin & position pop against bright green grass
-  ctx.fillStyle = '#1b1f29';
-  const patches = [
-    [2, 2, 5, 4], [12, 1, 5, 4], [22, 2, 5, 4],
-    [7, 9, 5, 5], [17, 10, 5, 4], [27, 9, 4, 5],
-  ];
-  for (const [x, y, w, h] of patches) {
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#313847';
-    ctx.fillRect(x + 1, y + 1, Math.max(1, w - 2), 1);
-    ctx.fillStyle = '#1b1f29';
-  }
-  return toNearestTexture(canvas);
-}
-
-export function createJerseyTexture(jerseyHex, trimHex, number, isFront = true) {
-  const { canvas, ctx } = makePixelCanvas(24, 24);
-  ctx.fillStyle = jerseyHex;
-  ctx.fillRect(0, 0, 24, 24);
-
-  // Crisp voxel collar, shoulders & hem trim
-  ctx.fillStyle = trimHex;
-  ctx.fillRect(0, 21, 24, 3);
-  ctx.fillRect(6, 0, 12, 3);
-
-  // Subtle side pixel shading for 3D block depth
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.fillRect(0, 0, 2, 24);
-  ctx.fillRect(22, 0, 2, 24);
-
-  if (isFront) {
-    ctx.fillStyle = trimHex;
-    ctx.fillRect(2, 4, 20, 2);
-  }
-
-  // Bold 2x pixel number clearly readable from elevated broadcast camera
-  drawPixelNumber(ctx, String(number), 12, isFront ? 8 : 6, '#ffffff', '#121620', 2);
-  return toNearestTexture(canvas);
-}
-
-export function createNumberBadgeTexture(number, bgHex) {
-  const { canvas, ctx } = makePixelCanvas(32, 20);
-  ctx.fillStyle = '#121620';
-  ctx.fillRect(2, 2, 28, 16);
-  ctx.fillStyle = bgHex;
-  ctx.fillRect(4, 4, 24, 12);
-  drawPixelNumber(ctx, String(number), 16, 5, '#ffffff', '#121620', 2);
-  return toNearestTexture(canvas);
-}
-
-const DIGIT_BITMAPS = {
+// Compact crisp 3x5 pixel bitmap font for jersey numbers & ad boards
+const FONT_3X5 = {
   '0': ['111', '101', '101', '101', '111'],
   '1': ['010', '110', '010', '010', '111'],
+  '2': ['111', '001', '111', '100', '111'],
+  '3': ['111', '001', '111', '001', '111'],
   '4': ['101', '101', '111', '001', '001'],
+  '5': ['111', '100', '111', '001', '111'],
+  '6': ['111', '100', '111', '101', '111'],
   '7': ['111', '001', '010', '010', '010'],
+  '8': ['111', '101', '111', '101', '111'],
   '9': ['111', '101', '111', '001', '111'],
+  'A': ['010', '101', '111', '101', '101'],
+  'C': ['111', '100', '100', '100', '111'],
+  'D': ['110', '101', '101', '101', '110'],
+  'E': ['111', '100', '110', '100', '111'],
+  'F': ['111', '100', '110', '100', '100'],
+  'G': ['111', '100', '101', '101', '111'],
+  'I': ['111', '010', '010', '010', '111'],
+  'J': ['001', '001', '001', '101', '111'],
+  'K': ['101', '101', '110', '101', '101'],
+  'L': ['100', '100', '100', '100', '111'],
+  'M': ['101', '111', '111', '101', '101'],
+  'N': ['111', '101', '101', '101', '101'],
+  'O': ['111', '101', '101', '101', '111'],
+  'P': ['111', '101', '111', '100', '100'],
+  'R': ['110', '101', '110', '101', '101'],
+  'S': ['111', '100', '111', '001', '111'],
+  'T': ['111', '010', '010', '010', '010'],
+  'U': ['101', '101', '101', '101', '111'],
+  'V': ['101', '101', '101', '101', '010'],
+  '!': ['010', '010', '010', '000', '010'],
+  ' ': ['000', '000', '000', '000', '000'],
 };
 
-function drawPixelNumber(ctx, str, cx, yTop, fg, shadow, scale = 1) {
-  const charW = 3 * scale;
-  const gap = 1 * scale;
-  const totalW = str.length * charW + (str.length - 1) * gap;
-  let ox = Math.floor(cx - totalW / 2);
-
-  for (const ch of str) {
-    const bm = DIGIT_BITMAPS[ch] || DIGIT_BITMAPS['0'];
-    for (let r = 0; r < bm.length; r++) {
-      for (let c = 0; c < bm[r].length; c++) {
-        if (bm[r][c] === '1') {
-          ctx.fillStyle = shadow;
-          ctx.fillRect(ox + c * scale + 1, yTop + r * scale + 1, scale, scale);
-          ctx.fillStyle = fg;
-          ctx.fillRect(ox + c * scale, yTop + r * scale, scale, scale);
+export function drawPixelText(ctx, text, cx, y, color = '#ffffff', shadow = '#141824') {
+  const s = text.toUpperCase();
+  const totalW = s.length * 4 - 1;
+  let ox = Math.round(cx - totalW / 2);
+  const oy = Math.round(y);
+  for (let i = 0; i < s.length; i++) {
+    const glyph = FONT_3X5[s[i]] || FONT_3X5[' '];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 3; c++) {
+        if (glyph[r][c] === '1') {
+          if (shadow) {
+            ctx.fillStyle = shadow;
+            ctx.fillRect(ox + c + 1, oy + r + 1, 1, 1);
+          }
+          ctx.fillStyle = color;
+          ctx.fillRect(ox + c, oy + r, 1, 1);
         }
       }
     }
-    ox += charW + gap;
+    ox += 4;
   }
 }
 
-export function createFaceTexture(skinHex, hairHex, headbandHex = null) {
-  const { canvas, ctx } = makePixelCanvas(12, 12);
-  ctx.fillStyle = skinHex;
-  ctx.fillRect(0, 0, 12, 12);
-
-  // Hair fringe across top
-  ctx.fillStyle = hairHex;
-  ctx.fillRect(0, 0, 12, 3);
-  ctx.fillRect(0, 3, 2, 2);
-  ctx.fillRect(10, 3, 2, 2);
-
-  if (headbandHex) {
-    ctx.fillStyle = headbandHex;
-    ctx.fillRect(0, 3, 12, 1);
+export function drawPixelEllipseOutline(ctx, cx, cy, rx, ry, color) {
+  ctx.fillStyle = color;
+  const steps = Math.max(48, Math.round((rx + ry) * 6));
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const px = Math.round(cx + Math.cos(a) * rx);
+    const py = Math.round(cy + Math.sin(a) * ry);
+    ctx.fillRect(px, py, 1, 1);
   }
-
-  // Crisp readable pixel eyes
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(2, 5, 2, 2);
-  ctx.fillRect(8, 5, 2, 2);
-  ctx.fillStyle = '#18181b';
-  ctx.fillRect(3, 5, 1, 2);
-  ctx.fillRect(8, 5, 1, 2);
-
-  // Determined little mouth & cheek shading
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.fillRect(4, 9, 4, 1);
-  return toNearestTexture(canvas);
 }
 
-export function createAdBoardTexture(text, bgHex, accentHex, textHex = '#ffffff') {
-  const { canvas, ctx } = makePixelCanvas(128, 20);
-  ctx.fillStyle = bgHex;
-  ctx.fillRect(0, 0, 128, 20);
+export function createStadiumBackdrop() {
+  const W = VIEW.worldW;
+  const H = VIEW.worldH;
+  const { canvas, ctx } = makeCanvas(W, H);
 
-  ctx.fillStyle = accentHex;
-  ctx.fillRect(0, 0, 128, 3);
-  ctx.fillRect(0, 17, 128, 3);
-  ctx.fillRect(4, 5, 4, 10);
-  ctx.fillRect(120, 5, 4, 10);
+  const cx = Math.round(W / 2);
+  const cy = Math.round(H / 2) + 4;
+  const pitchW = Math.round(PITCH.length * VIEW.pxPerUnitX);
+  const pitchH = Math.round(PITCH.width * VIEW.pxPerUnitZ);
+  const left = Math.round(cx - pitchW / 2);
+  const right = left + pitchW;
+  const top = Math.round(cy - pitchH / 2);
+  const bottom = top + pitchH;
 
-  ctx.fillStyle = textHex;
-  ctx.font = 'bold 11px monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 64, 10.5);
+  // 1. Stadium apron & concrete stand base
+  ctx.fillStyle = '#333b4d';
+  ctx.fillRect(0, 0, W, H);
 
-  return toNearestTexture(canvas);
-}
+  // Outer lush stadium verge grass around pitch
+  const vergePadX = 24;
+  const vergePadY = 14;
+  ctx.fillStyle = PALETTE.verge;
+  ctx.fillRect(left - vergePadX, top - vergePadY, pitchW + vergePadX * 2, pitchH + vergePadY * 2);
 
-export function createGoalNetTexture() {
-  const { canvas, ctx } = makePixelCanvas(16, 16);
-  ctx.clearRect(0, 0, 16, 16);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.fillRect(0, 0, 16, 2);
-  ctx.fillRect(0, 0, 2, 16);
-  ctx.fillStyle = 'rgba(220, 232, 245, 0.32)';
-  ctx.fillRect(8, 0, 1, 16);
-  ctx.fillRect(0, 8, 16, 1);
-  return toNearestTexture(canvas, 6, 3);
-}
-
-export function createStandTileTexture() {
-  const { canvas, ctx } = makePixelCanvas(16, 16);
-  ctx.fillStyle = '#cfc7b8';
-  ctx.fillRect(0, 0, 16, 16);
-  for (let y = 0; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
-      const r = pxHash(x, y, 42);
+  // Subtle pixel texture on verge grass
+  for (let y = top - vergePadY; y < bottom + vergePadY; y += 2) {
+    for (let x = left - vergePadX; x < right + vergePadX; x += 2) {
+      const r = pxHash(x, y, 5);
       if (r < 0.14) {
-        ctx.fillStyle = '#bfb6a5';
+        ctx.fillStyle = '#2d7d26';
         ctx.fillRect(x, y, 1, 1);
       } else if (r > 0.88) {
-        ctx.fillStyle = '#ddd6c8';
+        ctx.fillStyle = '#3fa135';
         ctx.fillRect(x, y, 1, 1);
       }
     }
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.12)';
-  ctx.fillRect(0, 15, 16, 1);
-  return toNearestTexture(canvas, 18, 2);
+
+  // 2. Terraced Pixel Stands on all 4 sides!
+  // North Grandstand (top)
+  const northStandBottom = top - 16;
+  ctx.fillStyle = '#242b3b';
+  ctx.fillRect(0, 0, W, northStandBottom);
+  // Roof overhang & rafters at very top
+  ctx.fillStyle = '#1b2232';
+  ctx.fillRect(0, 0, W, 10);
+  ctx.fillStyle = '#323f59';
+  ctx.fillRect(0, 9, W, 2);
+  ctx.fillStyle = '#ffd43b';
+  ctx.fillRect(0, 11, W, 1);
+  // Festive retro bunting triangles along roof
+  const buntColors = ['#e0293b', '#ffd43b', '#ffffff', '#1e6df0', '#5ce1e6'];
+  for (let i = 0; i < 48; i++) {
+    ctx.fillStyle = buntColors[i % buntColors.length];
+    const bx = 4 + i * 10;
+    ctx.fillRect(bx, 12, 5, 2);
+    ctx.fillRect(bx + 1, 14, 3, 1);
+  }
+  // 4 Stepped concrete tiers in North stand
+  for (let row = 0; row < 4; row++) {
+    const ry = 17 + row * 9;
+    ctx.fillStyle = row % 2 === 0 ? PALETTE.standStepA : PALETTE.standStepB;
+    ctx.fillRect(28, ry, W - 56, 8);
+    ctx.fillStyle = '#736c5e';
+    ctx.fillRect(28, ry + 8, W - 56, 1);
+  }
+  // Concrete stairway aisles cutting through north stand
+  for (const ax of [118, 240, 362]) {
+    ctx.fillStyle = '#8b8375';
+    ctx.fillRect(ax, 17, 6, 36);
+    for (let s = 18; s < 53; s += 3) {
+      ctx.fillStyle = '#5c564c';
+      ctx.fillRect(ax, s, 6, 1);
+    }
+  }
+
+  // West Stand (left — Garuda Home End)
+  const westStandRight = left - 24;
+  for (let col = 0; col < 3; col++) {
+    const rx = 4 + col * 17;
+    ctx.fillStyle = col % 2 === 0 ? PALETTE.standStepA : PALETTE.standStepB;
+    ctx.fillRect(rx, top - 16, 16, pitchH + 32);
+    ctx.fillStyle = '#736c5e';
+    ctx.fillRect(rx + 16, top - 16, 1, pitchH + 32);
+  }
+  // Garuda red barrier wall
+  ctx.fillStyle = '#e0293b';
+  ctx.fillRect(westStandRight - 2, top - 16, 3, pitchH + 32);
+  ctx.fillStyle = '#ffd43b';
+  ctx.fillRect(westStandRight + 1, top - 16, 1, pitchH + 32);
+
+  // East Stand (right — Komodo Away End)
+  const eastStandLeft = right + 24;
+  for (let col = 0; col < 3; col++) {
+    const rx = eastStandLeft + 2 + col * 17;
+    ctx.fillStyle = col % 2 === 0 ? PALETTE.standStepA : PALETTE.standStepB;
+    ctx.fillRect(rx, top - 16, 16, pitchH + 32);
+    ctx.fillStyle = '#736c5e';
+    ctx.fillRect(rx - 1, top - 16, 1, pitchH + 32);
+  }
+  // Komodo blue barrier wall
+  ctx.fillStyle = '#1e6df0';
+  ctx.fillRect(eastStandLeft - 1, top - 16, 3, pitchH + 32);
+  ctx.fillStyle = '#5ce1e6';
+  ctx.fillRect(eastStandLeft - 2, top - 16, 1, pitchH + 32);
+
+  // South Stand (bottom foreground — 2 stepped tiers clearly visible!)
+  const southStandTop = bottom + 15;
+  ctx.fillStyle = '#242b3b';
+  ctx.fillRect(0, southStandTop, W, H - southStandTop);
+  for (let row = 0; row < 2; row++) {
+    const ry = southStandTop + 4 + row * 12;
+    ctx.fillStyle = row % 2 === 0 ? PALETTE.standStepA : PALETTE.standStepB;
+    ctx.fillRect(28, ry, W - 56, 11);
+    ctx.fillStyle = '#736c5e';
+    ctx.fillRect(28, ry + 11, W - 56, 1);
+  }
+
+  // Corner floodlight tower bases
+  const towers = [[12, 12], [W - 22, 12], [12, H - 22], [W - 22, H - 22]];
+  for (const [tx, ty] of towers) {
+    ctx.fillStyle = '#181e2b';
+    ctx.fillRect(tx, ty, 10, 10);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(tx + 1, ty + 1, 8, 8);
+    ctx.fillStyle = '#fff5b8';
+    ctx.fillRect(tx + 2, ty + 2, 2, 2);
+    ctx.fillRect(tx + 6, ty + 2, 2, 2);
+    ctx.fillRect(tx + 2, ty + 6, 2, 2);
+    ctx.fillRect(tx + 6, ty + 6, 2, 2);
+  }
+
+  // 3. Retro Pixel Ad Boards along North & South touchlines!
+  const boards = [
+    { label: 'GARUDA STREET', bg: '#c91e30', fg: '#fff6c2', border: '#ffd43b' },
+    { label: 'JAKARTA ARENA', bg: '#1e293b', fg: '#ffffff', border: '#5ce1e6' },
+    { label: '5V5 STREET CUP', bg: '#166534', fg: '#fde047', border: '#86efac' },
+    { label: 'KOMODO FC', bg: '#1754c4', fg: '#e0f2fe', border: '#5ce1e6' },
+  ];
+  const boardCount = 4;
+  const boardW = Math.floor((pitchW + 16) / boardCount);
+  for (let i = 0; i < boardCount; i++) {
+    const b = boards[i % boards.length];
+    const bx = left - 8 + i * boardW;
+    // North board
+    const nby = top - 14;
+    ctx.fillStyle = PALETTE.outline;
+    ctx.fillRect(bx, nby, boardW - 2, 9);
+    ctx.fillStyle = b.bg;
+    ctx.fillRect(bx + 1, nby + 1, boardW - 4, 7);
+    ctx.fillStyle = b.border;
+    ctx.fillRect(bx + 1, nby + 1, boardW - 4, 1);
+    drawPixelText(ctx, b.label, bx + (boardW - 2) / 2, nby + 3, b.fg, null);
+
+    // South board
+    const sby = bottom + 6;
+    const b2 = boards[(i + 2) % boards.length];
+    ctx.fillStyle = PALETTE.outline;
+    ctx.fillRect(bx, sby, boardW - 2, 8);
+    ctx.fillStyle = b2.bg;
+    ctx.fillRect(bx + 1, sby + 1, boardW - 4, 6);
+    ctx.fillStyle = b2.border;
+    ctx.fillRect(bx + 1, sby + 1, boardW - 4, 1);
+    drawPixelText(ctx, b2.label, bx + (boardW - 2) / 2, sby + 2, b2.fg, null);
+  }
+
+  // 4. Lush Mown 16-bit Pixel Grass Pitch!
+  const stripeCount = 12;
+  const stripeW = pitchW / stripeCount;
+  for (let i = 0; i < stripeCount; i++) {
+    const sx = Math.round(left + i * stripeW);
+    const sw = Math.round(left + (i + 1) * stripeW) - sx;
+    ctx.fillStyle = i % 2 === 0 ? PALETTE.grassA : PALETTE.grassB;
+    ctx.fillRect(sx, top, sw, pitchH);
+  }
+
+  // Handcrafted pixel turf grain & tiny grass blades across the pitch
+  for (let y = top + 1; y < bottom - 1; y += 2) {
+    for (let x = left + 1; x < right - 1; x += 2) {
+      const r = pxHash(x, y, 29);
+      if (r < 0.09) {
+        ctx.fillStyle = PALETTE.grassHighlight;
+        ctx.fillRect(x, y, 1, 1);
+      } else if (r > 0.91) {
+        ctx.fillStyle = PALETTE.grassShadow;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  // Subtle shadow edge inside pitch border for 16-bit crispness
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+  ctx.fillRect(left, top, pitchW, 2);
+
+  // 5. Crisp White Pixel Pitch Markings
+  ctx.fillStyle = PALETTE.line;
+  // Outer touchlines & goal lines
+  ctx.fillRect(left, top, pitchW, 2);
+  ctx.fillRect(left, bottom - 1, pitchW, 2);
+  ctx.fillRect(left, top, 2, pitchH);
+  ctx.fillRect(right - 1, top, 2, pitchH);
+
+  // Halfway line
+  ctx.fillRect(cx - 1, top, 2, pitchH);
+
+  // Center circle (3/4 perspective ellipse) & center spot
+  const cRx = Math.round(PITCH.centerRadius * VIEW.pxPerUnitX);
+  const cRy = Math.round(PITCH.centerRadius * VIEW.pxPerUnitZ);
+  drawPixelEllipseOutline(ctx, cx, cy, cRx, cRy, PALETTE.line);
+  drawPixelEllipseOutline(ctx, cx, cy, cRx - 1, cRy - 1, 'rgba(248, 250, 245, 0.35)');
+  ctx.fillStyle = PALETTE.line;
+  ctx.fillRect(cx - 2, cy - 1, 4, 3);
+
+  // Penalty boxes, 6-yard goal boxes, penalty spots & penalty arcs
+  const penW = Math.round(PITCH.penaltyDepth * VIEW.pxPerUnitX);
+  const penH = Math.round(PITCH.penaltyWidth * VIEW.pxPerUnitZ);
+  const penTop = Math.round(cy - penH / 2);
+  const smW = Math.round(2.7 * VIEW.pxPerUnitX);
+  const smH = Math.round(8.8 * VIEW.pxPerUnitZ);
+  const smTop = Math.round(cy - smH / 2);
+  const spotDist = Math.round(4.9 * VIEW.pxPerUnitX);
+
+  // Left boxes
+  ctx.fillRect(left, penTop, penW, 1);
+  ctx.fillRect(left, penTop + penH, penW, 1);
+  ctx.fillRect(left + penW, penTop, 1, penH + 1);
+  ctx.fillRect(left, smTop, smW, 1);
+  ctx.fillRect(left, smTop + smH, smW, 1);
+  ctx.fillRect(left + smW, smTop, 1, smH + 1);
+  ctx.fillRect(left + spotDist - 1, cy - 1, 3, 2);
+
+  // Right boxes
+  ctx.fillRect(right - penW, penTop, penW, 1);
+  ctx.fillRect(right - penW, penTop + penH, penW, 1);
+  ctx.fillRect(right - penW, penTop, 1, penH + 1);
+  ctx.fillRect(right - smW, smTop, smW, 1);
+  ctx.fillRect(right - smW, smTop + smH, smW, 1);
+  ctx.fillRect(right - smW, smTop, 1, smH + 1);
+  ctx.fillRect(right - spotDist - 1, cy - 1, 3, 2);
+
+  // Penalty arcs (D-curves)
+  for (let deg = -52; deg <= 52; deg += 4) {
+    const rad = (deg * Math.PI) / 180;
+    const axL = Math.round(left + spotDist + Math.cos(rad) * 20);
+    const ayL = Math.round(cy + Math.sin(rad) * 16);
+    if (axL > left + penW) ctx.fillRect(axL, ayL, 1, 1);
+    const axR = Math.round(right - spotDist - Math.cos(rad) * 20);
+    const ayR = Math.round(cy + Math.sin(rad) * 16);
+    if (axR < right - penW) ctx.fillRect(axR, ayR, 1, 1);
+  }
+
+  // Corner arcs
+  const cornerR = 6;
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * (Math.PI / 2);
+    ctx.fillRect(Math.round(left + Math.cos(a) * cornerR), Math.round(top + Math.sin(a) * cornerR), 1, 1);
+    ctx.fillRect(Math.round(right - Math.cos(a) * cornerR), Math.round(top + Math.sin(a) * cornerR), 1, 1);
+    ctx.fillRect(Math.round(left + Math.cos(a) * cornerR), Math.round(bottom - Math.sin(a) * cornerR), 1, 1);
+    ctx.fillRect(Math.round(right - Math.cos(a) * cornerR), Math.round(bottom - Math.sin(a) * cornerR), 1, 1);
+  }
+
+  return {
+    canvas,
+    pitchRect: { left, right, top, bottom, cx, cy, width: pitchW, height: pitchH },
+  };
+}
+
+/**
+ * Generates crisp 16-bit pixel-art player sprite frames (20x22 logical pixels each).
+ * Supports idle, run0..run3, kick, slide, jump/dive, celebrate — both right & left facing!
+ */
+export function createPlayerSpriteSet(playerSpec, teamKey) {
+  const team = TEAMS[teamKey];
+  const isGK = playerSpec.role === 'GK';
+  const jersey = isGK ? team.gkJersey : team.jersey;
+  const jerseyLight = isGK ? team.gkJerseyLight : team.jerseyLight;
+  const jerseyDark = isGK ? team.gkJerseyDark : team.jerseyDark;
+  const shorts = isGK ? team.gkShorts : team.shorts;
+  const socks = isGK ? '#232a38' : team.socks;
+  const gloveOrSkin = isGK ? '#f8fafc' : playerSpec.skin;
+  const accent = isGK ? '#ffffff' : team.accent;
+  const skin = playerSpec.skin;
+  const hair = playerSpec.hair;
+  const hasHeadband = playerSpec.number === 10;
+
+  const drawFrame = (pose, flipX) => {
+    const { canvas, ctx } = makeCanvas(22, 24);
+    if (flipX) {
+      ctx.translate(22, 0);
+      ctx.scale(-1, 1);
+    }
+
+    const px = (x, y, w, h, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    };
+
+    // Slide tackle pose — dynamic horizontal lunging arcade sprite!
+    if (pose === 'slide') {
+      // Dark outline silhouette
+      px(2, 13, 17, 7, PALETTE.outline);
+      px(3, 10, 7, 5, PALETTE.outline);
+      // Head leaning back
+      px(4, 11, 5, 4, skin);
+      px(4, 10, 5, 2, hair);
+      px(7, 12, 1, 1, '#141824'); // eye
+      // Horizontal torso jersey
+      px(6, 14, 7, 5, jersey);
+      px(7, 14, 5, 1, jerseyLight);
+      px(6, 18, 7, 1, jerseyDark);
+      px(9, 15, 2, 3, accent);
+      // Outstretched shorts & tackling leg
+      px(12, 14, 4, 4, shorts);
+      px(15, 15, 3, 2, socks);
+      px(17, 14, 3, 3, '#1a1e28'); // extended boot!
+      px(18, 15, 1, 1, '#ffffff'); // cleat shine
+      // Trailing arm stabilizing on turf
+      px(4, 16, 3, 2, gloveOrSkin);
+      return canvas;
+    }
+
+    // Bobbing & limb offsets per pose
+    let bobY = 0;
+    let legL = 0;
+    let legR = 0;
+    let armL = 0;
+    let armR = 0;
+    let celebrateArms = false;
+    let kickExt = false;
+    let jumpPose = false;
+
+    if (pose === 'run0') { bobY = 0; legL = -2; legR = 2; armL = 2; armR = -2; }
+    else if (pose === 'run1') { bobY = -1; legL = 0; legR = 0; armL = 0; armR = 0; }
+    else if (pose === 'run2') { bobY = 0; legL = 2; legR = -2; armL = -2; armR = 2; }
+    else if (pose === 'run3') { bobY = -1; legL = 0; legR = 0; armL = 0; armR = 0; }
+    else if (pose === 'kick') { bobY = -1; legL = -2; legR = 4; armL = -2; armR = 1; kickExt = true; }
+    else if (pose === 'jump') { bobY = -2; legL = -1; legR = 1; jumpPose = true; }
+    else if (pose === 'celebrate') { bobY = -2; legL = -1; legR = 1; celebrateArms = true; }
+
+    const y = 2 + bobY;
+
+    // 1. Legs & Boots (with crisp dark outline)
+    const lx = 7 + legL;
+    const rx = 12 + legR;
+    // Left leg
+    px(lx - 1, y + 14, 4, 6, PALETTE.outline);
+    px(lx, y + 15, 2, 2, socks);
+    px(lx, y + 17, 3, 2, '#1a1e28');
+    // Right leg (kicks forward cleanly in kick pose)
+    if (kickExt) {
+      px(rx - 1, y + 13, 5, 5, PALETTE.outline);
+      px(rx, y + 14, 2, 2, socks);
+      px(rx + 1, y + 14, 3, 3, '#1a1e28');
+      px(rx + 2, y + 15, 1, 1, '#ffffff');
+    } else {
+      px(rx - 1, y + 14, 4, 6, PALETTE.outline);
+      px(rx, y + 15, 2, 2, socks);
+      px(rx, y + 17, 3, 2, '#1a1e28');
+    }
+
+    // 2. Shorts
+    px(6, y + 11, 10, 5, PALETTE.outline);
+    px(7, y + 12, 8, 3, shorts);
+    px(10, y + 14, 2, 1, PALETTE.outline); // short split pixel
+
+    // 3. Torso / Jersey (chunky 16-bit shaded chest)
+    px(5, y + 6, 12, 7, PALETTE.outline);
+    px(6, y + 7, 10, 5, jersey);
+    px(6, y + 7, 10, 1, jerseyLight);
+    px(6, y + 11, 10, 1, jerseyDark);
+    // Stylish arcade diagonal / chest trim stripe
+    px(6, y + 9, 10, 1, accent);
+
+    // 4. Arms (swinging during sprint, raised high on celebrate/jump!)
+    if (celebrateArms || jumpPose) {
+      // Both arms thrown up in celebration / volley balance
+      px(3, y + 2, 3, 6, PALETTE.outline);
+      px(4, y + 3, 2, 2, gloveOrSkin);
+      px(4, y + 5, 2, 2, jersey);
+
+      px(16, y + 2, 3, 6, PALETTE.outline);
+      px(16, y + 3, 2, 2, gloveOrSkin);
+      px(16, y + 5, 2, 2, jersey);
+    } else {
+      const alY = y + 7 + Math.max(-1, Math.min(1, Math.round(armL / 2)));
+      const arY = y + 7 + Math.max(-1, Math.min(1, Math.round(armR / 2)));
+      px(3, alY, 3, 5, PALETTE.outline);
+      px(4, alY + 1, 2, 2, jerseyDark);
+      px(4, alY + 3, 2, 1, gloveOrSkin);
+
+      px(16, arY, 3, 5, PALETTE.outline);
+      px(16, arY + 1, 2, 2, jerseyLight);
+      px(16, arY + 3, 2, 1, gloveOrSkin);
+    }
+
+    // 5. Chunky 16-bit Head with expressive eyes & hair style
+    px(6, y, 10, 8, PALETTE.outline);
+    px(7, y + 1, 8, 6, skin);
+    // Hair top + style variation
+    px(7, y + 1, 8, 2, hair);
+    if (playerSpec.hairStyle === 1) {
+      px(6, y + 1, 2, 3, hair); // classic side swept
+    } else if (playerSpec.hairStyle === 2) {
+      px(8, y, 6, 2, hair); // spiky arcade hair
+    } else if (playerSpec.hairStyle === 3) {
+      px(7, y + 1, 9, 2, hair); // fuller cut
+    }
+    if (hasHeadband) {
+      px(7, y + 3, 8, 1, accent);
+    }
+    // Eyes facing right (+X)
+    px(10, y + 4, 1, 2, '#141824');
+    px(13, y + 4, 1, 2, '#141824');
+    px(10, y + 4, 1, 1, '#ffffff');
+    px(13, y + 4, 1, 1, '#ffffff');
+
+    return canvas;
+  };
+
+  const poses = ['idle', 'run0', 'run1', 'run2', 'run3', 'kick', 'slide', 'jump', 'celebrate'];
+  const sprites = { right: {}, left: {} };
+  for (const pose of poses) {
+    sprites.right[pose] = drawFrame(pose, false);
+    sprites.left[pose] = drawFrame(pose, true);
+  }
+  return sprites;
+}
+
+export function createBallSprites() {
+  const frames = [];
+  const patchOffsets = [
+    [[2, 2], [5, 5]],
+    [[4, 2], [2, 5]],
+    [[5, 3], [2, 3]],
+    [[3, 5], [4, 2]],
+  ];
+
+  for (let f = 0; f < 4; f++) {
+    const { canvas, ctx } = makeCanvas(9, 9);
+    // Crisp dark circular pixel outline
+    ctx.fillStyle = PALETTE.outline;
+    ctx.fillRect(2, 0, 5, 9);
+    ctx.fillRect(0, 2, 9, 5);
+    ctx.fillRect(1, 1, 7, 7);
+
+    // Bright white soccer ball body
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(2, 1, 5, 7);
+    ctx.fillRect(1, 2, 7, 5);
+
+    // Subtle shaded bottom crescent
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(2, 6, 5, 1);
+    ctx.fillRect(6, 5, 1, 2);
+
+    // Rotating dark charcoal pentagon patches
+    ctx.fillStyle = '#1e2433';
+    for (const [px, py] of patchOffsets[f]) {
+      ctx.fillRect(px, py, 2, 2);
+    }
+    // Top-left specular highlight pixel
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(2, 2, 1, 1);
+
+    frames.push(canvas);
+  }
+  return frames;
 }

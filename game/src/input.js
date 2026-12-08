@@ -11,7 +11,7 @@ export class InputManager {
     this.shootChargeTime = 0;
     this.muteQueued = false;
     this.confirmQueued = false;
-    this.clickNDC = null;
+    this.clickUV = null; // Normalized [0..1, 0..1] click position inside canvas
 
     this.touchMove = { x: 0, z: 0 };
     this.touchSprint = false;
@@ -53,15 +53,6 @@ export class InputManager {
     }
   }
 
-  resetActionTriggers() {
-    this.passQueued = false;
-    this.switchQueued = false;
-    this.shootHeld = false;
-    this.shootReleased = false;
-    this.shootChargeTime = 0;
-    this.confirmQueued = false;
-  }
-
   _handleKeyUp(e) {
     const code = e.code;
     this.keys.delete(code);
@@ -75,22 +66,29 @@ export class InputManager {
     if (e.button !== 0 || !this.canvas) return;
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    this.clickNDC = { x: nx, y: ny };
+    const u = (e.clientX - rect.left) / rect.width;
+    const v = (e.clientY - rect.top) / rect.height;
+    this.clickUV = { u, v };
+  }
+
+  resetActionTriggers() {
+    this.passQueued = false;
+    this.switchQueued = false;
+    this.shootHeld = false;
+    this.shootReleased = false;
+    this.shootChargeTime = 0;
+    this.confirmQueued = false;
+    this.clickUV = null;
   }
 
   _clearAll() {
     this.keys.clear();
-    this.shootHeld = false;
-    this.shootReleased = false;
-    this.shootChargeTime = 0;
+    this.resetActionTriggers();
     this.touchMove.x = 0;
     this.touchMove.z = 0;
     this.touchSprint = false;
   }
 
-  // Bind optional mobile touch buttons if present in DOM
   bindTouchControls(elMap) {
     if (!elMap) return;
     const bindDir = (el, dx, dz) => {
@@ -169,16 +167,15 @@ export class InputManager {
       shootChargeTime: this.shootChargeTime,
       mute: this.muteQueued,
       confirm: this.confirmQueued,
-      clickNDC: this.clickNDC,
+      clickUV: this.clickUV,
     };
 
-    // Consume one-shot triggers
     this.passQueued = false;
     this.switchQueued = false;
     this.shootReleased = false;
     this.muteQueued = false;
     this.confirmQueued = false;
-    this.clickNDC = null;
+    this.clickUV = null;
     if (!this.shootHeld) {
       this.shootChargeTime = 0;
     }

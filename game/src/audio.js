@@ -122,6 +122,29 @@ export class SoundEngine {
     this.playKick(0.36);
   }
 
+  playSlideTackle() {
+    if (!this._ready() || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(1400, now);
+    filt.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+    filt.Q.value = 1.1;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    src.connect(filt);
+    filt.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(now);
+    src.stop(now + 0.26);
+  }
+
   playBounce(intensity = 0.4) {
     if (!this._ready()) return;
     const now = this.ctx.currentTime;
