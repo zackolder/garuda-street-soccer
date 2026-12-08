@@ -8,11 +8,12 @@ Garuda Street Soccer is an original retro 16-bit pixel-art 5v5 arcade soccer gam
 
 ## Controls
 
-- **WASD / Arrow Keys**: Move the active player (or aim in Penalty Kicks)
-- **X**: Pass to the best-positioned teammate, or **Slide Tackle** when defending (or **Click** a teammate to pass / switch)
-- **Space**: Shoot (hold briefly to charge power and loft)
+- **WASD / Arrow Keys**: Move active player, aim shots, and **bend curve** while your shot is in flight (or aim in Penalty Kicks)
+- **Space (hold & release)**: Charge shot power bar above your player and release to shoot (press near a high ball for contextual **Bicycle Kick** or **Diving Header**)
+- **X**: Smart locked **Pass** to the aim-aligned teammate (**Shift + X** for **Through Pass**, hold **X** briefly for **Lob Pass**; or **Click** a teammate)
+- **Z / C**: High-risk **Slide Tackle** (steals the ball on hit; brief fallen recovery if you miss)
 - **Shift**: Sprint (drains stamina, recovers when jogging or standing)
-- **E / Tab**: Switch to the teammate closest to the ball when defending
+- **E / Tab**: Switch to the nearest defender
 - **M**: Toggle sound
 
 ## Run it

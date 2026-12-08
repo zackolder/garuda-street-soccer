@@ -23,6 +23,8 @@ export function computePlayerAI(p, world, dt) {
     wantShoot: false,
     shootDir: null,
     shootPower: 0.65,
+    wantDive: false,
+    diveDirZ: 0,
   };
 
   const ball = world.ball;
@@ -213,11 +215,29 @@ function computeGoalkeeperAI(gk, world, teammates, opponents, ownGoalX, attackDi
 
   // Otherwise track ball laterally across the goal mouth, predicting shot line
   let targetZ = ball.z * 0.72;
+  const shotIncoming = Math.sign(ball.vx) === -attackDir && Math.abs(ball.vx) > 9.5;
   if (Math.sign(ball.vx) === -attackDir && Math.abs(ball.vx) > 3.5) {
-    const tToGoal = clamp((lineX - ball.x) / ball.vx, 0, 0.58);
-    // Keepers react slightly slower to lofted top-corner rockets
-    const reactFactor = ball.y > 1.65 ? 0.68 : 0.92;
+    const tToGoal = clamp((lineX - ball.x) / ball.vx, 0, 0.65);
+    const reactFactor = ball.y > 1.75 ? 0.72 : 0.94;
     targetZ = ball.z + ball.vz * tToGoal * reactFactor;
+
+    // Trigger dramatic DIVING SAVE when an on-target shot approaches and is offset laterally!
+    const distX = Math.abs(ball.x - lineX);
+    const onTarget = Math.abs(targetZ) <= PITCH.goalHalfW + 0.6;
+    const lateralGap = targetZ - gk.z;
+    if (
+      shotIncoming &&
+      onTarget &&
+      distX < 14.5 &&
+      distX > 1.2 &&
+      Math.abs(lateralGap) > 1.05 &&
+      gk.diveTimer <= 0 &&
+      gk.diveRecoverTimer <= 0
+    ) {
+      out.wantDive = true;
+      out.diveDirZ = Math.sign(lateralGap);
+      return out;
+    }
   }
   targetZ = clamp(targetZ, -PITCH.goalHalfW + 0.75, PITCH.goalHalfW - 0.75);
 

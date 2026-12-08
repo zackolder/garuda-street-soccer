@@ -29,11 +29,13 @@ const FONT_3X5 = {
   '8': ['111', '101', '111', '101', '111'],
   '9': ['111', '101', '111', '001', '111'],
   'A': ['010', '101', '111', '101', '101'],
+  'B': ['110', '101', '110', '101', '110'],
   'C': ['111', '100', '100', '100', '111'],
   'D': ['110', '101', '101', '101', '110'],
   'E': ['111', '100', '110', '100', '111'],
   'F': ['111', '100', '110', '100', '100'],
   'G': ['111', '100', '101', '101', '111'],
+  'H': ['101', '101', '111', '101', '101'],
   'I': ['111', '010', '010', '010', '111'],
   'J': ['001', '001', '001', '101', '111'],
   'K': ['101', '101', '110', '101', '101'],
@@ -47,6 +49,8 @@ const FONT_3X5 = {
   'T': ['111', '010', '010', '010', '010'],
   'U': ['101', '101', '101', '101', '111'],
   'V': ['101', '101', '101', '101', '010'],
+  'W': ['101', '101', '111', '111', '101'],
+  'Y': ['101', '101', '010', '010', '010'],
   '!': ['010', '010', '010', '000', '010'],
   ' ': ['000', '000', '000', '000', '000'],
 };
@@ -384,25 +388,99 @@ export function createPlayerSpriteSet(playerSpec, teamKey) {
 
     // Slide tackle pose — dynamic horizontal lunging arcade sprite!
     if (pose === 'slide') {
-      // Dark outline silhouette
-      px(2, 13, 17, 7, PALETTE.outline);
-      px(3, 10, 7, 5, PALETTE.outline);
+      px(1, 13, 19, 7, PALETTE.outline);
+      px(2, 10, 7, 5, PALETTE.outline);
       // Head leaning back
-      px(4, 11, 5, 4, skin);
-      px(4, 10, 5, 2, hair);
-      px(7, 12, 1, 1, '#141824'); // eye
+      px(3, 11, 5, 4, skin);
+      px(3, 10, 5, 2, hair);
+      px(6, 12, 1, 1, '#141824');
       // Horizontal torso jersey
-      px(6, 14, 7, 5, jersey);
-      px(7, 14, 5, 1, jerseyLight);
-      px(6, 18, 7, 1, jerseyDark);
-      px(9, 15, 2, 3, accent);
+      px(5, 14, 7, 5, jersey);
+      px(6, 14, 5, 1, jerseyLight);
+      px(5, 18, 7, 1, jerseyDark);
+      px(8, 15, 2, 3, accent);
       // Outstretched shorts & tackling leg
-      px(12, 14, 4, 4, shorts);
-      px(15, 15, 3, 2, socks);
-      px(17, 14, 3, 3, '#1a1e28'); // extended boot!
-      px(18, 15, 1, 1, '#ffffff'); // cleat shine
-      // Trailing arm stabilizing on turf
-      px(4, 16, 3, 2, gloveOrSkin);
+      px(11, 14, 4, 4, shorts);
+      px(14, 15, 3, 2, socks);
+      px(17, 14, 3, 3, '#1a1e28');
+      px(18, 15, 1, 1, '#ffffff');
+      px(3, 16, 3, 2, gloveOrSkin);
+      return canvas;
+    }
+
+    // Fallen / missed-slide recovery pose — sitting/sprawled on turf paying the price!
+    if (pose === 'fallen') {
+      px(3, 14, 15, 6, PALETTE.outline);
+      px(5, 11, 7, 5, PALETTE.outline);
+      // Head tilted down
+      px(6, 12, 5, 4, skin);
+      px(6, 11, 5, 2, hair);
+      px(9, 14, 1, 1, '#141824');
+      // Slumped jersey & bent legs
+      px(5, 15, 7, 4, jersey);
+      px(6, 16, 5, 1, accent);
+      px(11, 16, 4, 3, shorts);
+      px(14, 17, 3, 2, '#1a1e28');
+      // Tiny dizzy star pixel above head
+      px(8, 8, 2, 2, '#ffd43b');
+      px(12, 9, 1, 1, '#ffffff');
+      return canvas;
+    }
+
+    // Goalkeeper full-stretch airborne DIVING save pose!
+    if (pose === 'dive') {
+      // Full horizontal stretch: boots on left, outstretched gloves on right!
+      px(1, 9, 20, 7, PALETTE.outline);
+      // Stretched boots & legs
+      px(2, 11, 3, 3, '#1a1e28');
+      px(5, 11, 2, 3, socks);
+      px(7, 10, 3, 5, shorts);
+      // Stretched torso
+      px(10, 10, 5, 5, jersey);
+      px(10, 10, 5, 1, jerseyLight);
+      px(11, 12, 3, 1, accent);
+      // Head tucked along shoulder
+      px(13, 8, 5, 4, PALETTE.outline);
+      px(14, 9, 3, 3, skin);
+      px(14, 9, 3, 1, hair);
+      // Outstretched goalkeeper gloves reaching for the top corner!
+      px(16, 10, 4, 4, '#ffffff');
+      px(18, 10, 2, 1, '#5ce1e6');
+      return canvas;
+    }
+
+    // Spectacular contextual BICYCLE KICK pose (inverted overhead strike!)
+    if (pose === 'bicycle') {
+      px(3, 4, 15, 14, PALETTE.outline);
+      // Overhead kicking leg high in the air!
+      px(12, 5, 4, 3, '#1a1e28');
+      px(14, 5, 1, 1, '#ffd43b');
+      px(10, 7, 3, 3, socks);
+      px(8, 9, 4, 4, shorts);
+      // Inverted torso
+      px(6, 11, 6, 5, jersey);
+      px(7, 12, 4, 1, accent);
+      // Head upside-down on lower left
+      px(4, 13, 5, 4, skin);
+      px(4, 15, 5, 2, hair);
+      // Arms out for acrobatic balance
+      px(11, 13, 4, 2, gloveOrSkin);
+      return canvas;
+    }
+
+    // Spectacular contextual DIVING HEADER pose (horizontal forward-flying head strike!)
+    if (pose === 'header') {
+      px(1, 9, 19, 7, PALETTE.outline);
+      px(2, 11, 3, 3, '#1a1e28');
+      px(5, 11, 3, 3, shorts);
+      px(8, 10, 6, 5, jersey);
+      px(8, 10, 6, 1, jerseyLight);
+      px(9, 12, 4, 1, accent);
+      // Head leading forward into the ball!
+      px(14, 10, 5, 5, skin);
+      px(14, 10, 4, 2, hair);
+      px(17, 12, 1, 1, '#141824');
+      px(11, 14, 4, 2, gloveOrSkin);
       return canvas;
     }
 
@@ -504,7 +582,7 @@ export function createPlayerSpriteSet(playerSpec, teamKey) {
     return canvas;
   };
 
-  const poses = ['idle', 'run0', 'run1', 'run2', 'run3', 'kick', 'slide', 'jump', 'celebrate'];
+  const poses = ['idle', 'run0', 'run1', 'run2', 'run3', 'kick', 'slide', 'fallen', 'dive', 'bicycle', 'header', 'jump', 'celebrate'];
   const sprites = { right: {}, left: {} };
   for (const pose of poses) {
     sprites.right[pose] = drawFrame(pose, false);

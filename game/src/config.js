@@ -16,6 +16,9 @@ export const VIEW = {
 export const MATCH = {
   durationSec: 120,
   kickoffFreezeSec: 0.85,
+  goalSlowMoSec: 1.25,
+  goalSlowMoScale: 0.28,
+  goalReplayFrames: 132, // ~2.2 seconds of buildup + goal recorded at 60Hz
   goalCelebrateSec: 2.5,
   fixedDt: 1 / 60,
   maxFrameDt: 0.08,
@@ -60,18 +63,25 @@ export const PLAYER = {
   staminaMinSprint: 12,
   pickupRadius: 1.32,
   tackleRadius: 1.52,
-  slideSpeed: 16.5,
+  slideSpeed: 17.5,
   slideDuration: 0.34,
-  slideCooldown: 0.85,
+  slideMissRecover: 0.65, // Penalty pause when a slide tackle misses!
+  slideCooldown: 0.95,
+  diveDuration: 0.48,
+  diveRecover: 0.30,
+  diveSpeed: 13.8,
   tackleCooldown: 0.62,
   dribbleLead: 1.02,
-  passSpeedMin: 15.5,
-  passSpeedMax: 22.8,
-  shotPowerMin: 18.5,
-  shotPowerMax: 30.8,
-  shotChargeSec: 0.62,
-  shotLoftMin: 3.4,
-  shotLoftMax: 9.8,
+  passSpeedMin: 15.8,
+  passSpeedMax: 23.2,
+  passLobHoldSec: 0.22,   // Hold X >= 0.22s for a lofted Lob Pass
+  shotPowerMin: 16.5,
+  shotPowerMax: 32.8,
+  shotChargeSec: 0.68,
+  shotLoftMin: 2.6,
+  shotLoftMax: 10.4,
+  curveForce: 19.5,       // Lateral after-touch Magnus bend on shots in flight
+  curveDuration: 0.78,
 };
 
 export const TEAMS = {

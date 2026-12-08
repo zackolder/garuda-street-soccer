@@ -125,7 +125,7 @@ function updateHUD() {
 
   const showBanner = Boolean(world.bannerText) && (
     world.phase === 'kickoff' ||
-    world.phase === 'goal' ||
+    world.phase === 'goal-slowmo' ||
     world.phase === 'penalty-aim' ||
     world.phase === 'penalty-result'
   );
@@ -134,7 +134,7 @@ function updateHUD() {
     bannerTitleEl.textContent = world.bannerText;
     bannerSubEl.textContent = world.bannerSub;
     bannerBoxEl.className = 'banner-box';
-    if ((world.phase === 'goal' || world.phase === 'penalty-result') && world.lastScoringTeam) {
+    if ((world.phase === 'goal-slowmo' || world.phase === 'penalty-result') && world.lastScoringTeam) {
       bannerBoxEl.classList.add(world.lastScoringTeam);
     }
     bannerEl.classList.add('visible');
@@ -200,8 +200,10 @@ function tick(now) {
   while (accumulator >= MATCH.fixedDt) {
     world.step(MATCH.fixedDt, sampled);
     sampled.pass = false;
+    sampled.tackle = false;
     sampled.switchPlayer = false;
     sampled.shootReleased = false;
+    sampled.confirm = false;
     accumulator -= MATCH.fixedDt;
   }
 
@@ -227,14 +229,21 @@ window.__GARUDA_STATE__ = () => {
       vz: Number(world.ball.vz.toFixed(2)),
     },
     controlledId: world.controlledId,
+    passTargetId: world.passTargetId,
     controlledPos: active
       ? {
           x: Number(active.x.toFixed(2)),
           z: Number(active.z.toFixed(2)),
           stamina: Number(active.stamina.toFixed(1)),
+          chargeRatio: Number(active.chargeRatio.toFixed(2)),
           sliding: active.slideTimer > 0,
+          slideRecovering: active.slideRecoverTimer > 0,
+          specialPose: active.specialPose,
         }
       : null,
+    keepersDiving: world.players.filter((p) => p.role === 'GK' && p.diveTimer > 0).map((p) => p.id),
+    ballCurveApplied: world.ball.curveApplied,
+    replayFrameCount: world.replayFrames.length,
     carrierId: world.ballCarrier ? world.ballCarrier.id : null,
     spectatorCount: renderer.spectators.length,
     stats: { ...world.stats },

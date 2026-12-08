@@ -164,9 +164,13 @@ export class PixelStadiumRenderer {
   render(world, dt) {
     this._ensurePlayerSprites(world.players);
     const t = world.matchClock;
+    const isReplay = world.phase === 'goal-replay' && world.activeReplayFrame;
+    const renderBall = isReplay ? world.activeReplayFrame.ball : world.ball;
+    const renderPlayers = isReplay ? world.activeReplayFrame.players : world.players;
+    const renderRipple = isReplay ? world.activeReplayFrame.goalNetRipple : world.goalNetRipple;
 
     // 1. Smoothly pan camera to follow ball slightly without ever losing either goal or stands
-    const ballPos = this.worldToStadium(world.ball.x, world.ball.z);
+    const ballPos = this.worldToStadium(renderBall.x, renderBall.z);
     const centerCamX = (VIEW.worldW - VIEW.width) / 2;
     const centerCamY = (VIEW.worldH - VIEW.height) / 2;
     const maxOffX = centerCamX;
@@ -187,7 +191,7 @@ export class PixelStadiumRenderer {
     this.camX += (targetX - this.camX) * k;
     this.camY += (targetY - this.camY) * k;
 
-    const shake = world.screenShake * 3.8;
+    const shake = isReplay ? 0 : world.screenShake * 3.8;
     const sx = Math.round(this.camX + (shake > 0.1 ? (Math.random() - 0.5) * shake : 0));
     const sy = Math.round(this.camY + (shake > 0.1 ? (Math.random() - 0.5) * shake : 0));
 
@@ -202,7 +206,7 @@ export class PixelStadiumRenderer {
     // 3. Draw turf slide-tackle skid marks on grass
     this._drawSkidMarks(ctx, world.skidMarks);
 
-    // 4. Draw North, West, and East pixel spectators (South foreground drawn after pitch so depth feels natural)
+    // 4. Draw North, West, and East pixel spectators (South foreground drawn after pitch)
     this._drawSpectators(ctx, world, t, 'back');
 
     // 5. Draw fluttering corner flags
@@ -213,50 +217,88 @@ export class PixelStadiumRenderer {
       this._drawPenaltyReticle(ctx, world, t);
     }
 
-    // 7. Draw ground indicators under controlled player, pass target & charge bar
-    this._drawGroundIndicators(ctx, world, t);
+    // 7. Draw ground indicators under controlled player & locked pass line (hidden during replay)
+    if (!isReplay) {
+      this._drawGroundIndicators(ctx, world, t);
+    }
 
-    // 8. Draw goal interior back-shadows & back nets (behind players inside goal)
-    this._drawGoalBack(ctx, -1, world.goalNetRipple.left, t);
-    this._drawGoalBack(ctx, 1, world.goalNetRipple.right, t);
+    // 8. Draw goal interior back-shadows & back nets
+    this._drawGoalBack(ctx, -1, renderRipple.left, t);
+    this._drawGoalBack(ctx, 1, renderRipple.right, t);
 
-    // 9. Depth-sort players & ball by screen Y so foreground sprites cleanly overlap background ones
+    // 9. Depth-sort players & ball by screen Y
     const drawList = [];
-    for (const p of world.players) {
+    for (const p of renderPlayers) {
       const pos = this.worldToStadium(p.x, p.z);
       drawList.push({ sortY: pos.y, kind: 'player', player: p, pos });
     }
-    const bPos = this.worldToStadium(world.ball.x, world.ball.z);
+    const bPos = this.worldToStadium(renderBall.x, renderBall.z);
     drawList.push({ sortY: bPos.y + 0.5, kind: 'ball', pos: bPos });
     drawList.sort((a, b) => a.sortY - b.sortY);
 
     for (const item of drawList) {
       if (item.kind === 'player') {
-        this._drawPlayer(ctx, item.player, item.pos, world, t);
+        this._drawPlayer(ctx, item.player, item.pos, world, t, isReplay);
       } else {
-        this._drawBall(ctx, world, item.pos, t);
+        this._drawBall(ctx, renderBall, item.pos);
       }
     }
 
-    // 10. Draw goal front white posts, crossbars & side netting over players/ball inside goal
-    this._drawGoalFront(ctx, -1, world.goalNetRipple.left, t);
-    this._drawGoalFront(ctx, 1, world.goalNetRipple.right, t);
+    // 10. Draw goal front white posts, crossbars & side netting
+    this._drawGoalFront(ctx, -1, renderRipple.left, t);
+    this._drawGoalFront(ctx, 1, renderRipple.right, t);
 
     // 11. Draw South foreground pixel spectators along bottom edge
     this._drawSpectators(ctx, world, t, 'front');
 
-    // 12. Draw voxel/pixel grass dust, shot trail sparks & goal confetti!
+    // 12. Draw grass dust, shot sparks & goal confetti
     this._drawParticles(ctx, world.particles);
 
-    // 13. Floating arcade popup callouts ("SAVE!", "POST!", "SLIDE!")
-    this._drawCallouts(ctx, world.callouts);
+    // 13. Floating arcade popup callouts
+    if (!isReplay) {
+      this._drawCallouts(ctx, world.callouts);
+    }
 
     ctx.restore();
 
-    // 14. Blit crisp nearest-neighbor pixel buffer onto display canvas
+    // 14. Retro broadcast overlay for Goal Slow-Mo / Instant Replay
+    if (isReplay) {
+      this._drawReplayFrameOverlay(ctx, t);
+    } else if (world.phase === 'goal-slowmo') {
+      // Subtle crisp SLOW-MO corner pill
+      ctx.fillStyle = PALETTE.outline;
+      ctx.fillRect(6, 6, 46, 11);
+      ctx.fillStyle = '#e0293b';
+      ctx.fillRect(7, 7, 44, 9);
+      drawPixelText(ctx, 'SLOW MO', 29, 9, '#fff6b8', null);
+    }
+
+    // 15. Blit crisp nearest-neighbor pixel buffer onto display canvas
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.ctx.drawImage(this.buf, 0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  _drawReplayFrameOverlay(ctx, t) {
+    // Subtle retro scanlines & TV replay border
+    ctx.fillStyle = 'rgba(8, 14, 26, 0.14)';
+    for (let y = 0; y < VIEW.height; y += 3) {
+      ctx.fillRect(0, y, VIEW.width, 1);
+    }
+    ctx.strokeStyle = '#ffd43b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(2, 2, VIEW.width - 4, VIEW.height - 4);
+
+    // Blinking REC / REPLAY broadcast badge in top-left
+    ctx.fillStyle = PALETTE.outline;
+    ctx.fillRect(7, 7, 54, 12);
+    ctx.fillStyle = '#141a29';
+    ctx.fillRect(8, 8, 52, 10);
+    if (Math.sin(t * 10) > -0.2) {
+      ctx.fillStyle = '#ff3b4e';
+      ctx.fillRect(11, 11, 4, 4);
+    }
+    drawPixelText(ctx, 'REPLAY', 38, 10, '#ffd43b', null);
   }
 
   _drawSkidMarks(ctx, marks) {
@@ -429,27 +471,38 @@ export class PixelStadiumRenderer {
       drawPixelEllipseOutline(ctx, pos.x, pos.y + 1, rx, ry, '#ffd43b');
       drawPixelEllipseOutline(ctx, pos.x, pos.y + 1, rx - 1, ry - 1, '#fff3a1');
 
-      // Shot charge bar right under feet while holding Space!
+      // Aim direction pixel chevron while charging a shot!
       if (active.chargeRatio > 0.02) {
-        const bw = 20;
-        const bx = Math.round(pos.x - bw / 2);
-        const by = Math.round(pos.y + 6);
+        const ax = pos.x + active.aimDirX * 14;
+        const ay = pos.y + active.aimDirZ * 10;
         ctx.fillStyle = PALETTE.outline;
-        ctx.fillRect(bx - 1, by - 1, bw + 2, 5);
-        ctx.fillStyle = '#1f2937';
-        ctx.fillRect(bx, by, bw, 3);
-        const fillW = Math.round(bw * active.chargeRatio);
+        ctx.fillRect(Math.round(ax) - 2, Math.round(ay) - 2, 5, 5);
         ctx.fillStyle = active.chargeRatio > 0.72 ? '#ff4d4f' : '#ffd43b';
-        ctx.fillRect(bx, by, fillW, 3);
+        ctx.fillRect(Math.round(ax) - 1, Math.round(ay) - 1, 3, 3);
       }
     }
 
-    // Pass target crisp white ring under receiving teammate
+    // Locked pass target ring + subtle dotted pass-lock line from carrier to locked teammate!
     if (world.passTargetId && world.phase === 'playing') {
       const target = world.players.find((p) => p.id === world.passTargetId);
       if (target) {
-        const pos = this.worldToStadium(target.x, target.z);
-        drawPixelEllipseOutline(ctx, pos.x, pos.y + 1, 8, 4, '#ffffff');
+        const tPos = this.worldToStadium(target.x, target.z);
+        drawPixelEllipseOutline(ctx, tPos.x, tPos.y + 1, 9, 5, '#5ce1e6');
+        drawPixelEllipseOutline(ctx, tPos.x, tPos.y + 1, 8, 4, '#ffffff');
+        if (active) {
+          const aPos = this.worldToStadium(active.x, active.z);
+          const steps = 8;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          for (let i = 2; i < steps; i++) {
+            const frac = i / steps;
+            ctx.fillRect(
+              Math.round(aPos.x + (tPos.x - aPos.x) * frac),
+              Math.round(aPos.y + (tPos.y - aPos.y) * frac),
+              2,
+              1,
+            );
+          }
+        }
       }
     }
   }
@@ -472,20 +525,28 @@ export class PixelStadiumRenderer {
     ctx.fillRect(rx, ry - 4, 1, 9);
   }
 
-  _drawPlayer(ctx, p, pos, world, t) {
+  _drawPlayer(ctx, p, pos, world, t, isReplay = false) {
     const set = this.playerSprites.get(p.id);
     if (!set) return;
 
-    const facingLeft = Math.cos(p.facing) < -0.05;
+    const facingLeft = p.diveTimer > 0
+      ? (p.diveDirZ < 0)
+      : (Math.cos(p.facing) < -0.05);
     const dirSet = facingLeft ? set.left : set.right;
 
     // Pick crisp animation pose!
     let pose = 'idle';
     const speed = Math.hypot(p.vx, p.vz);
-    if (world.phase === 'goal' && p.team === world.lastScoringTeam) {
+    if ((world.phase === 'goal-slowmo' && !isReplay) && p.team === world.lastScoringTeam) {
       pose = 'celebrate';
+    } else if (p.specialPose && p.specialTimer > 0) {
+      pose = p.specialPose; // 'bicycle' or 'header'!
+    } else if (p.diveTimer > 0) {
+      pose = 'dive';
     } else if (p.slideTimer > 0) {
       pose = 'slide';
+    } else if (p.slideRecoverTimer > 0) {
+      pose = 'fallen';
     } else if (p.jumpY > 0.12) {
       pose = 'jump';
     } else if (p.kickAnim > 0.2) {
@@ -522,8 +583,23 @@ export class PixelStadiumRenderer {
     ctx.fillRect(bx, by, bw, 6);
     drawPixelText(ctx, numStr, px, by + 1, '#ffffff', null);
 
-    // Bouncing golden pixel arrow above the user-controlled player
-    if (p.id === world.controlledId) {
+    // Shot charge POWER BAR directly ABOVE the charging player!
+    if (!isReplay && p.chargeRatio > 0.02) {
+      const pw = 22;
+      const pbx = Math.round(px - pw / 2);
+      const pby = by - 7;
+      ctx.fillStyle = PALETTE.outline;
+      ctx.fillRect(pbx - 1, pby - 1, pw + 2, 6);
+      ctx.fillStyle = '#141824';
+      ctx.fillRect(pbx, pby, pw, 4);
+      const fillW = Math.max(1, Math.round(pw * p.chargeRatio));
+      ctx.fillStyle = p.chargeRatio < 0.45 ? '#4ade80' : p.chargeRatio < 0.78 ? '#ffd43b' : '#ff3b4e';
+      ctx.fillRect(pbx, pby, fillW, 4);
+      // Bright highlight pixel row along top of charge bar
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.fillRect(pbx, pby, fillW, 1);
+    } else if (!isReplay && p.id === world.controlledId) {
+      // Bouncing golden pixel arrow above the user-controlled player
       const arrowY = by - 6 + Math.round(Math.sin(t * 8) * 1.5);
       ctx.fillStyle = PALETTE.outline;
       ctx.fillRect(px - 3, arrowY - 1, 7, 2);
@@ -536,8 +612,7 @@ export class PixelStadiumRenderer {
     }
   }
 
-  _drawBall(ctx, world, pos, t) {
-    const b = world.ball;
+  _drawBall(ctx, b, pos) {
     const bx = Math.round(pos.x);
     const by = Math.round(pos.y);
     const lift = Math.round(Math.max(0, b.y - 0.45) * VIEW.heightScale);

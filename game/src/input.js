@@ -4,14 +4,22 @@ export class InputManager {
   constructor(canvas) {
     this.canvas = canvas;
     this.keys = new Set();
-    this.passQueued = false;
+
+    // X pass (tap = ground/through pass, hold >= 0.22s & release = lob pass)
+    this.passHeld = false;
+    this.passReleased = false;
+    this.passHoldTime = 0;
+
+    // Dedicated risky slide tackle key (Z or C)
+    this.tackleQueued = false;
+
     this.switchQueued = false;
     this.shootHeld = false;
     this.shootReleased = false;
     this.shootChargeTime = 0;
     this.muteQueued = false;
     this.confirmQueued = false;
-    this.clickUV = null; // Normalized [0..1, 0..1] click position inside canvas
+    this.clickUV = null;
 
     this.touchMove = { x: 0, z: 0 };
     this.touchSprint = false;
@@ -41,7 +49,13 @@ export class InputManager {
     this.keys.add(code);
 
     if (!wasDown) {
-      if (code === 'KeyX') this.passQueued = true;
+      if (code === 'KeyX') {
+        this.passHeld = true;
+        this.passHoldTime = 0;
+      }
+      if (code === 'KeyZ' || code === 'KeyC') {
+        this.tackleQueued = true;
+      }
       if (code === 'KeyE' || code === 'Tab' || code === 'KeyQ') this.switchQueued = true;
       if (code === 'KeyM') this.muteQueued = true;
       if (code === 'Enter') this.confirmQueued = true;
@@ -60,6 +74,10 @@ export class InputManager {
       this.shootHeld = false;
       this.shootReleased = true;
     }
+    if (code === 'KeyX' && this.passHeld) {
+      this.passHeld = false;
+      this.passReleased = true;
+    }
   }
 
   _handlePointerDown(e) {
@@ -72,7 +90,10 @@ export class InputManager {
   }
 
   resetActionTriggers() {
-    this.passQueued = false;
+    this.passHeld = false;
+    this.passReleased = false;
+    this.passHoldTime = 0;
+    this.tackleQueued = false;
     this.switchQueued = false;
     this.shootHeld = false;
     this.shootReleased = false;
@@ -108,7 +129,23 @@ export class InputManager {
     if (elMap.pass) {
       elMap.pass.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        this.passQueued = true;
+        this.passHeld = true;
+        this.passHoldTime = 0;
+      });
+      const releasePass = (e) => {
+        e.preventDefault();
+        if (this.passHeld) {
+          this.passHeld = false;
+          this.passReleased = true;
+        }
+      };
+      elMap.pass.addEventListener('pointerup', releasePass);
+      elMap.pass.addEventListener('pointercancel', releasePass);
+    }
+    if (elMap.tackle) {
+      elMap.tackle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.tackleQueued = true;
       });
     }
     if (elMap.shoot) {
@@ -153,6 +190,9 @@ export class InputManager {
     if (this.shootHeld) {
       this.shootChargeTime += dt;
     }
+    if (this.passHeld) {
+      this.passHoldTime += dt;
+    }
 
     const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSprint;
 
@@ -160,7 +200,10 @@ export class InputManager {
       moveX: mx,
       moveZ: mz,
       sprint,
-      pass: this.passQueued,
+      passHeld: this.passHeld,
+      pass: this.passReleased,
+      passHoldTime: this.passHoldTime,
+      tackle: this.tackleQueued,
       switchPlayer: this.switchQueued,
       shootHeld: this.shootHeld,
       shootReleased: this.shootReleased,
@@ -170,15 +213,15 @@ export class InputManager {
       clickUV: this.clickUV,
     };
 
-    this.passQueued = false;
+    this.passReleased = false;
+    this.tackleQueued = false;
     this.switchQueued = false;
     this.shootReleased = false;
     this.muteQueued = false;
     this.confirmQueued = false;
     this.clickUV = null;
-    if (!this.shootHeld) {
-      this.shootChargeTime = 0;
-    }
+    if (!this.shootHeld) this.shootChargeTime = 0;
+    if (!this.passHeld) this.passHoldTime = 0;
 
     return state;
   }
